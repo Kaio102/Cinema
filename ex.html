@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cinema</title>
+
+    <Style>
+        :root{--bg:#0f1724;--card:#111827;--accent:#06b6d4;--muted:#9ca3af}
+        *{box-sizing: border-box;}
+        body{margin:0;font-family: Arial;background: #0f1724;color: #e6eef6;}
+
+        .login-screen{
+            height: 100vh;display: flex;align-items: center;justify-content: center;
+        }
+        .login-box{
+            background: rgba(255,255,255,0.05);padding: 28px;border-radius: 12px;min-height: 320px;
+        }
+        input{
+            width: 100%;padding: 10px;border-radius: 8px;background: #1f2937;
+            border: 1px solid #333;color: #fff;margin-bottom: 10px;
+        }
+        button{
+            padding: 10px;border: none;background: #06b6d4;border-radius: 8px;
+            font-weight: bold;cursor: pointer;
+        }
+
+        .app{display: none;min-height: 100vh;}
+
+        header{
+            display: flex;justify-content: space-between;padding: 20px;background: #111827;
+        }
+
+        .films-grid{
+            display: grid;grid-template-columns: repeat(auto-fill,minmax(180px,1fr));
+            gap: 10px;padding: 20px;
+        }
+
+        .film{
+            background: #111827;padding: 10px;border-radius: 10px;
+        }
+
+        .poster{
+            width: 100%;height: 260px;object-fit: cover;border-radius: 10px;
+        }
+
+        .modal{
+            position: fixed;inset: 0;background: rgba(0,0,0,0.8);
+            display: none;align-items: center;justify-content: center;
+        }
+
+        .card{
+            background: #111827;padding: 20px;border-radius: 10px;
+            width: 900px;max-width: 95%;
+        }
+
+        .seats-grid{
+            display: grid;grid-template-columns: repeat(10,1fr);gap: 8px;margin-top: 10px;
+        }
+
+        .seat{
+            background: #1f2937;padding: 10px;border-radius: 6px;text-align: center;cursor: pointer;
+        }
+
+        .seat.selected{
+            background: #06b6d4;color: #000;
+        }
+
+        .seat.booked{
+            background: #444;color: #777;cursor: not-allowed;
+        }
+
+    </Style>
+</head>
+<body>
+    <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+            <h2>Acesso ao sistema</h2>
+            <input id="user" placeholder="Usuário">
+            <input id="pass" type="password" placeholder="Senha">
+            <button onclick="login()">Entrar</button>
+            <p style="color:red" id="msg"></p>
+
+        </div>
+    </div>
+
+    <div id="app" class="app">
+        <header>
+            <h2>Filmes em Cartaz</h2>
+            <button onclick="logout()">Sair</button>
+        </header>
+
+        <div id="filmsGrid" class="films-grid"></div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="card">
+            <h2 id="modalTitle"></h2>
+            <p id="modalGenre" style="color:#9ca3af"></p>
+            <div style="display: flex;gap: 20px;margin: 10px 0;">
+                <img id="modalPoster" width="180" height="260" style="border-radius: 10px">
+                <div style="flex:1">
+                    <p id="modalDesc"></p>
+
+                    <h3>Selecione até 2 poltronas:</h3>
+                    <div id="seatsGrid" class="seats-grid"></div>
+
+                    <p id="selectedSeat" style="margin-top:10px;color:#06b6d4;font-weight: bold;">
+                        Nenhuma poltrona selecionada
+                    </p>
+                    
+                    <button onclick="confirmar()">Confirmar</button>
+                    <button onclick="closeModal()">Fechar</button>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const filmes = [];
+        const generos = ["Ação","Terror","Romance","Ficção","Infantil"]
+        const imagens = [
+            "https://m.media-amazon.com/images/I/81ExhpBEbHL._AC_SY679_.jpg",
+            "https://m.media-amazon.com/images/I/91+JvPp1-VL._AC_SY679_.jpg", 
+            "https://m.media-amazon.com/images/I/71niX131x1L._AC_SY679_.jpg", 
+            "https://m.media-amazon.com/images/I/81d8bBfL3mL._AC_SY679_.jpg", 
+            "https://m.media-amazon.com/images/I/71M9eRkF4qL._AC_SY679_.jpg", 
+        ];
+
+        for(let i=0;i<20;i++){
+            const g = generos[ i % generos.length];
+            filmes.push({
+                id: i+1,
+                titulo: `${g} - filmes ${i+1}`,
+                genero: g,
+                descricao: "Descrição breve do filme.",
+                poster: imagens[i % imagens.length],
+                reservas:[]
+            })
+        }
+
+        function login(){
+            const u = user.value;
+            const p = pass.value;
+
+            if(u==="cinema" && p==="1313"){
+                loginScreen.style.display="none";
+                app.style.display="block";
+                renderFilmes();
+            }
+            else {
+                msg.textContent = "Usuário ou senha inválidos!";
+            }
+        }
+
+        function logout(){
+            app.style.display="none";
+            loginScreen.style.display="flex";
+        }
+
+        function renderFilmes(){
+            filmsGrid.innerHTML = "";
+            filmes.forEach(f=>{
+                filmsGrid.innerHTML += `
+                <div class="film">
+                    <img class="poster" src="${f.poster}">
+                    <h3>${f.titulo}</h3>
+                    <p>${f.genero}</p>
+                    <button onclick="openModal(${f.id})">Escolher Poltronas</button>
+                    </div>
+           `})
+        }
+
+        let filmeAtual = null;
+        let poltronasEscolhidas = [];
+
+        function openModal(id){
+            filmeAtual = filmes.find(f=>f.id===id);
+            poltronasEscolhidas = [];
+
+            modalTitle.textContent = filmeAtual.titulo;
+            modalGenre.textContent = filmeAtual.genero;
+            modalPoster.src = filmeAtual.poster;
+            modalDesc.textContent = filmeAtual.descricao;
+
+            selectedSeat.textContent = "Nenhuma poltrona selecionada"
+            seatsGrid.innerHTML = "";
+
+            for(let i=1;i<=50;i++){
+                let seat = document.createElement("div");
+                seat.className = "seat";
+                seat.textContent = i;
+
+                if(filmeAtual.reservas.includes(i)){
+                    seat.classList.add("booked");
+                }
+
+                seat.onclick = () => {
+                    if(seat.classList.contains("booked")) return;
+
+                    if(seat.classList.contains("selected")){
+                        seat.classList.remove("selected");
+                        poltronasEscolhidas = poltronasEscolhidas.filter(n=>n!==i);
+                    } 
+                    else {
+                        if(poltronasEscolhidas.length >= 2){
+                            alert("Você só pode escolher até 2 poltronas!");return;
+                        }
+                        seat.classList.add("selected");
+                        poltronasEscolhidas.push(i);
+                    }
+                    selectedSeat.textContent = poltronasEscolhidas.length === 0
+                    ? "Nenhuma poltrona selecionada"
+                    : "Poltronas selecionadas:" + poltronasEscolhidas.join(",");
+                };
+                
+                seatsGrid.appendChild(seat);
+            }
+            modal.style.display = "flex";
+        }
+        function closeModal(){
+            modal.style.display="none";
+            renderFilmes();
+        }
+
+        function confirmar(){
+            if(poltronasEscolhidas.length === 0){
+                alert("Escolha pelo menos uma poltrona!"); return;
+            }
+
+            poltronasEscolhidas.forEach(num=>{
+                filmeAtual.reservas.push(num);
+            });
+        }
+    </script>
+    
+</body>
+</html>
